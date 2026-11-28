@@ -82,6 +82,16 @@ describe("lead queries (fixture)", () => {
     expect(await Q.countOpenRoofPermits(db, base)).toBe(all.length);
   });
 
+  test("open permits carry their property's type, so vacant land can be told apart", async () => {
+    const rows = await Q.findOpenRoofPermits(db, { center: FTL, radiusMiles: 10 });
+    const linked = rows.filter((r) => r.parcel_identifier);
+    expect(linked.length).toBeGreaterThan(0);
+    for (const r of linked) {
+      const p = await Q.getProperty(db, r.parcel_identifier!);
+      expect(r.property_type ?? null).toBe(p?.property.property_type ?? null);
+    }
+  });
+
   test("open permits carry their property's roof age", async () => {
     const rows = await Q.findOpenRoofPermits(db, { center: FTL, radiusMiles: 10 });
     const linked = rows.filter((r) => r.parcel_identifier);

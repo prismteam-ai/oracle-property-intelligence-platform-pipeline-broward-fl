@@ -161,7 +161,7 @@ export async function findOpenRoofPermits(db: SnapshotDb, input: unknown): Promi
   const minDays = Math.round(q.minOpenYears * 365.25);
   const rows = await db.all(
     `select ${PERMIT_COLS}, ${distanceSql(q.center, "r")} as distance_miles,
-       pr.roof_age_years, pr.roof_age_basis
+       pr.roof_age_years, pr.roof_age_basis, pr.property_type
      from v_roof_permit r left join v_property pr on pr.parcel_identifier = r.parcel_identifier
      where r.status = 'open' and r.open_days is not null and r.open_days >= ${minDays}
        and ${radiusSql(q.center, q.radiusMiles, "r")} ${roofAgeWhere(q.minRoofAgeYears)}

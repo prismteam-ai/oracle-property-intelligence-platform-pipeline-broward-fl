@@ -203,6 +203,8 @@ export const PermitLead = RoofPermitRow.merge(RowMeta).extend({
   /** The permit's property roof age (v_property), so a permit-only lead still shows it. */
   roof_age_years: z.number().nullable().optional(),
   roof_age_basis: RoofAgeBasis.nullable().optional(),
+  /** The property's type (v_property), so a client can tell vacant land from a building. */
+  property_type: z.string().nullable().optional(),
 });
 
 // ── HTTP API v1 / MCP tool DTOs ──────────────────────────────────────────────────────────────
