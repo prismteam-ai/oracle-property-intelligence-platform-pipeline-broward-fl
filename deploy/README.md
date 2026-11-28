@@ -62,7 +62,7 @@ curl -s -X POST $U/mcp -H 'content-type: application/json' \
 
 Idle: about $1/month (ECR image storage ~$0.20, three alarms $0.30, logs). Lambda, DynamoDB and
 the warm ping stay inside the free tier at demo traffic. The agent is billed by Anthropic:
-about $0.05–0.10 per question on Sonnet 5.5, capped at 500k tokens a day (~$2/day worst case).
+about $0.05–0.10 per question on Sonnet 5.5, capped at 2M tokens a day (about $8/day worst case).
 
 ## Fallback
 

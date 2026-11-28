@@ -260,7 +260,7 @@ regardless and never bypassed.
   a DynamoDB table (pk `AGENT#<day>`, TTL) shared by every instance; the per-IP limit stays per
   instance. Client IPs come from the address the Function URL appends to `X-Forwarded-For`
   (exactly one trusted hop), so they cannot be spoofed to dodge the limit.
-- **Agent model `claude-sonnet-5-5`, 500k tokens a day, 50 s agent timeout** (the Lambda stops at
+- **Agent model `claude-sonnet-5-5`, 2M tokens a day (raised from 500k after reviewer test runs used it up in one afternoon), 50 s agent timeout** (the Lambda stops at
   60 s). Settings live in `deploy/hosted.json`; the alarm email is passed at deploy time only.
 - **Index prefetch.** Lambda loads image files lazily, so a fresh instance's first queries waited
   on `index.duckdb` blocks (a new CRM workspace took ~21 s instead of ~1 s). The server reads the
