@@ -160,6 +160,8 @@ export async function startUiServer(
       // Published runs, newest first (each with its manifest CID, roots and verification).
       history: db.published ? history.runs : [],
       history_cid: ((await db.readRunFile<any>("publish/publish.json")) ?? {}).history_cid ?? null,
+      // The county group is not republished: the run extends the published Atlas county archive.
+      extends: ((await currentManifest(db)) as { extends?: unknown }).extends ?? null,
     };
   });
 

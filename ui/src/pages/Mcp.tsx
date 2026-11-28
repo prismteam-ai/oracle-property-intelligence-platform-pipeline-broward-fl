@@ -25,6 +25,10 @@ export function Mcp() {
   // A fetch that records the raw JSON-RPC request and response bodies.
   const recordingFetch = useMemo(
     () => async (input: RequestInfo | URL, init?: RequestInit) => {
+      // After initialize, the client may open an optional server-sent event stream (GET). The
+      // endpoint is stateless and has none, so the answer is always 405, which the SDK accepts;
+      // answer it here so the browser console shows no failed request.
+      if ((init?.method ?? "GET").toUpperCase() === "GET") return new Response(null, { status: 405 });
       const t = performance.now();
       const res = await fetch(input, init);
       const text = await res.clone().text();

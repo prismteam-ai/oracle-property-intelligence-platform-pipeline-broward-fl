@@ -1,6 +1,6 @@
 import { Badge, ErrorBox, Kv, Loading, Section, Table } from "../components/ui.tsx";
 import { useApi } from "../lib/api.ts";
-import { ms, n, shortCid } from "../lib/format.ts";
+import { coverageText, ms, n, shortCid } from "../lib/format.ts";
 import { href } from "../lib/router.ts";
 
 export function Runs() {
@@ -131,6 +131,16 @@ export function Runs() {
                   ],
                 ]}
               />
+              {runs.data.extends && (
+                <p className="muted small">
+                  county: extends the Atlas archive{" "}
+                  <code title={runs.data.extends.county_root}>{shortCid(runs.data.extends.county_root)}</code>{" "}
+                  /{" "}
+                  <code title={runs.data.extends.tables_root}>{shortCid(runs.data.extends.tables_root)}</code>{" "}
+                  (<code>{runs.data.extends.atlas_page}</code>). Its records are reused, not republished, so
+                  it has no group root of its own in the table above.
+                </p>
+              )}
               {runs.data.history_cid && (
                 <p className="muted small">
                   Run history file: <code>{runs.data.history_cid}</code>
@@ -152,14 +162,7 @@ export function Runs() {
             />
           </Section>
           <Section title="Coverage">
-            <Kv
-              rows={Object.entries(d.coverage?.groups ?? {}).map(([g, v]: any) => [
-                g,
-                Object.entries(v)
-                  .map(([k, x]) => `${k} ${n(x as number)}`)
-                  .join(" · "),
-              ])}
-            />
+            <Kv rows={Object.entries(d.coverage?.groups ?? {}).map(([g, v]: any) => [g, coverageText(v)])} />
           </Section>
           <Section title="Known limitations">
             <ul className="list">

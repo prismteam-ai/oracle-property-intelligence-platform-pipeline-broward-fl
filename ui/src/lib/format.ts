@@ -26,3 +26,18 @@ export const label = (s: string | null | undefined) => (s ? s.replace(/_/g, " ")
 export const GATEWAYS = ["https://ipfs.filebase.io", "https://gw.ipfs-lens.dev"] as const;
 export const gatewayLinks = (cid: string) =>
   GATEWAYS.map((g) => ({ gateway: new URL(g).host, url: `${g}/ipfs/${cid}` }));
+
+/** One coverage group as text: numbers formatted, nested objects flattened ("published_property_cids matched 26,663"), CIDs shortened. */
+export function coverageText(v: Record<string, unknown>, prefix = ""): string {
+  return Object.entries(v)
+    .flatMap(([k, x]): string[] => {
+      const key = prefix ? `${prefix} ${k}` : k;
+      if (x === null || x === undefined) return [];
+      if (Array.isArray(x)) return x.length ? [`${key} ${x.length}`] : [];
+      if (typeof x === "object") return [coverageText(x as Record<string, unknown>, key)].filter(Boolean);
+      if (typeof x === "number") return [`${key} ${n(x)}`];
+      const t = String(x);
+      return [`${key} ${/^ba[a-z2-7]{40,}$/.test(t) ? shortCid(t) : t}`];
+    })
+    .join(" · ");
+}
