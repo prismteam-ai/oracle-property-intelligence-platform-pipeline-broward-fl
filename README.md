@@ -134,7 +134,7 @@ The pipeline must demonstrate that data is ingested on an ongoing basis (not a o
 ### Review it in five minutes
 
 1. **Watch the demo video:**
-   [oracle_demo.mov](https://drive.google.com/file/d/18Lre0lRzqjFXB2anyambVhYeIAFaxr2L/view?usp=drive_link).
+   [oracle_demo.mov](https://drive.google.com/file/d/1Cf7iXh5UWXVAs0E6mVYSIYvJHfEYD36s/view?usp=drive_link).
 2. **Open the hosted Explorer:** https://jbahdp5wn5czd3bj2trxjjz6ha0tfyzg.lambda-url.us-east-2.on.aws/
    - It is public and read-only, with no sign-in. It serves published run 3.
    - **Runs**, **Sources** and **Quality** show the run summary, the sources and the QA report.
