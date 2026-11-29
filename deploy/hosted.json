@@ -1,0 +1,9 @@
+{
+  "manifestCid": "bafkreibamqionb5axzazrhvpz5nhaaspwn3cpk657ig4ckevlxjohuwvpu",
+  "anthropicKeyParam": "/roofing/anthropic-key",
+  "agentModel": "claude-sonnet-5-5",
+  "agentDailyTokens": 2000000,
+  "agentPerIpPerMinute": 6,
+  "memoryMb": 3008,
+  "monthlyBudgetUsd": 5
+}

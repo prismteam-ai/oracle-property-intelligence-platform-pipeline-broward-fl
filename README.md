@@ -1,5 +1,13 @@
 # Oracle Property Intelligence Platform Pipeline - Broward County, FL
 
+> **Reviewers:** start at [Implementation (this repository)](#implementation-this-repository): demo
+> video, hosted runtime, how to run it and verify the CIDs.
+>
+> **Hosted:** https://jbahdp5wn5czd3bj2trxjjz6ha0tfyzg.lambda-url.us-east-2.on.aws/ (public, read-only) ·
+> MCP: `…/mcp` · health: `…/api/health` · deployment: [`deploy/README.md`](deploy/README.md) ·
+> published runs (manifest CIDs, run history, verification): [`runs/`](runs/) and
+> [`docs/DEMO.md`](docs/DEMO.md)
+
 ## Context
 
 This repository is the **data gathering and ingestion pipeline** that supplies the [Roofing CRM & Lead Identification UI](https://github.com/prismteam-ai/roofing-crm). The CRM helps roofing companies explore properties in their service area, identify aging roofs and open roofing permits, and turn those signals into leads. This pipeline story covers collecting, loading, reconciling, and exposing the underlying property and permit datasets; the CRM UI/workflow itself is out of scope here.
@@ -120,3 +128,169 @@ The pipeline must demonstrate that data is ingested on an ongoing basis (not a o
 - [Roofing CRM & Lead Identification UI](https://github.com/prismteam-ai/roofing-crm)
 - [Soofi XYZ Team Kit](https://github.com/soofi-xyz/soofi-xyz-team-kit)
 - [Elephant Oracle Skills](https://github.com/elephant-xyz/skills)
+
+## Implementation (this repository)
+
+### Review it in five minutes
+
+1. **Watch the demo video:**
+   [oracle_demo.mov](https://drive.google.com/file/d/1Cf7iXh5UWXVAs0E6mVYSIYvJHfEYD36s/view?usp=drive_link).
+2. **Open the hosted Explorer:** https://jbahdp5wn5czd3bj2trxjjz6ha0tfyzg.lambda-url.us-east-2.on.aws/
+   - It is public and read-only, with no sign-in. It serves published run 3.
+   - **Runs**, **Sources** and **Quality** show the run summary, the sources and the QA report.
+   - **Manifest** → **Verify now** checks every CID on two public gateways.
+   - **WASM proof** → **Run in browser** runs the query in your browser, reading the Parquet from IPFS.
+   - **Explorer** at Pembroke Pines, radius 5, shows aged roofs and long-open permits.
+   - **Agent** answers questions in plain language. **MCP** is a live JSON-RPC console.
+3. **Follow the demo script:** [`docs/DEMO.md`](docs/DEMO.md) maps every README demo step to a
+   page, with what to point at. [`docs/DEMO-VIDEO.md`](docs/DEMO-VIDEO.md) is the script the
+   video follows.
+
+### Published runs
+
+| Run | Manifest CID | In this repo |
+|---|---|---|
+| 1, full | `bafkreigdrq3tmzv6wk4ymglnlncrxflgsdkcw6g4z6hmzbbtdtp4lxvdqi` | `runs/20261127T132618Z-full/` |
+| 2, incremental (chained to run 1) | `bafkreiaw4jf6xzwtgpcfadnu7vbwpwpshbv7qz2hflapksf5m4rzl4dsby` | `runs/20261127T223244Z-incremental/` |
+| 3, incremental (chained to run 2): Tyler city permits, HCED, capped Fort Lauderdale durations; +9,748 properties in the permit group | `bafkreibamqionb5axzazrhvpz5nhaaspwn3cpk657ig4ckevlxjohuwvpu` | `runs/20261129T055402Z-incremental/` |
+
+- **What each run folder holds:** `publish/` (manifest, run history, gateway verification) and
+  `meta/` (QA, coverage, deltas).
+- **Fetch by CID yourself:**
+
+  ```bash
+  CID=bafkreibamqionb5axzazrhvpz5nhaaspwn3cpk657ig4ckevlxjohuwvpu
+  curl -s https://ipfs.filebase.io/ipfs/$CID | shasum -a 256
+  curl -s https://gateway.pinata.cloud/ipfs/$CID | shasum -a 256
+  ```
+
+  Both hashes match each other and the committed `publish/manifest.json`.
+- **Atlas:** run 3's permit group (134,748 permits on 36,411 properties) is registered for review
+  in [elephant-xyz/atlas#211](https://github.com/elephant-xyz/atlas/pull/211). Atlas's own
+  `test`, `validate` and `verify` pass on it.
+
+### Hosted endpoints
+
+| What | Where |
+|---|---|
+| Explorer UI | `/` |
+| Health (run, manifest, agent) | `GET /api/health` |
+| Lead queries (aged roofs, open permits, occupancy, out-of-area and long-held owners) | `GET /api/query/<name>` |
+| Detail by id | `GET /api/property/<folio>`, `/api/permit/<key>`, `/api/contractor/<id>` |
+| Read-only SQL (sandboxed, rate-limited) | `POST /api/sql` `{"sql": "select …"}` |
+| Agent | `POST /api/agent` `{"message": "…"}` |
+| MCP (Streamable HTTP, 13 tools; see [`docs/MCP.md`](docs/MCP.md)) | `POST /mcp` |
+
+Hosting runs on AWS: one container Lambda, deployed with CDK, which scales to zero. The data is
+read from the published run. The setup, measured costs and redeploy steps are in
+[`deploy/README.md`](deploy/README.md).
+
+### Run it locally
+
+You need Node 22.18 or later.
+
+```bash
+git clone --recurse-submodules https://github.com/shengda/oracle-property-intelligence-platform-pipeline-broward-fl.git
+cd oracle-property-intelligence-platform-pipeline-broward-fl
+npm ci
+
+# A published run, downloaded by CID and checked against its manifest. It is a large download.
+./bin/oracle.mjs serve --manifest bafkreibamqionb5axzazrhvpz5nhaaspwn3cpk657ig4ckevlxjohuwvpu
+
+# Or the tiny synthetic fixture: no downloads, ready in seconds.
+./bin/oracle.mjs serve --fixture
+```
+
+Then open http://127.0.0.1:4317/.
+
+- **The agent tab** needs `ANTHROPIC_API_KEY` in `.env` (see `.env.example`).
+- **Every other tab** works without a key.
+- **Check a run's CIDs** on two public gateways:
+  `./bin/oracle.mjs verify --manifest <cid> --quick`.
+
+### Run the pipeline
+
+[`docs/RUNBOOK.md`](docs/RUNBOOK.md) has the full guide. In short:
+
+```bash
+bash scripts/install-elephant-cli.sh   # pinned Elephant CLI 2 build
+./bin/oracle.mjs readiness             # toolchain, Lexicon manifest, kit submodule
+./bin/oracle.mjs run --no-publish      # ingest → build (Lexicon groups) → index + QA, local only
+./bin/oracle.mjs run --mode incremental  # … → publish → verify → run history (needs .env pinning keys)
+```
+
+- **Disk:** a county-wide build needs about 20 GB free.
+- **Source list and limits:** what each source is and what it can't provide are in
+  [`docs/SOURCES.md`](docs/SOURCES.md).
+- **Mapping:** how source fields map to the Lexicon is in
+  [`docs/LEXICON-MAP.md`](docs/LEXICON-MAP.md).
+
+### Checks
+
+```bash
+npm run typecheck && npm run lint && npm run format:check && npm test
+```
+
+CI runs the same checks on every push. A scheduled uptime check calls the hosted health endpoint.
+
+### Design and decisions
+
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) explains each choice, including where this departs
+  from the team kit and why.
+- [`docs/DATA-QA.md`](docs/DATA-QA.md) has the data-quality findings and sign-off.
+- [`docs/roofing-oracle-architecture-and-roadmap.md`](docs/roofing-oracle-architecture-and-roadmap.md)
+  covers the architecture.
+
+### Design choices on permits and BBB
+
+These two gaps are deliberate. Each is a product decision, not a defect.
+
+- **BBB ratings need an API key.** BBB's public pages refuse automated access (HTTP 403 on the
+  first request). We did not work around that block. BBB's supported route for programmatic
+  access is its API, which needs an API key issued by BBB, and this project does not have one.
+  So every `bbb_rating` and `bbb_accredited` field is empty, and the UI and the agent say "No BBB
+  data". With a key, BBB becomes one more bounded source keyed by contractor name and address. It
+  would need a small client and no schema change, since the fields already exist.
+- **Full permit history would take 4–5 days of crawling.** Outside Fort Lauderdale and Weston,
+  the city portals have no bulk export. They answer one parcel at a time. Run 3 runs the kit's
+  certified Tyler EnerGov adapter (`oracle crawl-permits`) on five cities in parallel. It is
+  polite (at least 1.5 s between requests per city) and time-boxed. In 4.4 hours it searched
+  12,996 of the 171,262 aged-roof parcels in those cities. Rates measured per city:
+
+  | City | Searched | Rate | Time to search every aged-roof parcel |
+  |---|---|---|---|
+  | Pembroke Pines | 4,839 of 56,103 | 1,101/h | ~2.1 days |
+  | Sunrise | 4,188 of 35,666 | 945/h | ~1.6 days |
+  | Oakland Park | 1,700 of 17,390 | 387/h | ~1.9 days |
+  | Hallandale Beach | 990 of 23,846 | 224/h | ~4.4 days |
+  | Miramar | 1,279 of 38,257 | 292/h | ~5.5 days |
+
+  The cities run in parallel, so the slowest ones set the time: **about 4–5 days of continuous
+  crawling** for these five cities. That is more than this delivery window allows. Parcels are
+  searched in a fixed pseudo-random order (SHA-256 of the parcel id). So a time-boxed crawl is an
+  unbiased sample of each city, and the next run resumes where this one stopped. Each searched
+  parcel is marked, so a property that was not searched shows "not yet searched", never "no
+  permits".
+
+### Known limits
+
+These are also shown in the UI and in the agent's answers. Figures are from run 3.
+
+- **Permit data covers 121,812 of 766,044 parcels (15.9%).**
+  - **Covered in full:** Fort Lauderdale and Weston (109,078 parcels).
+  - **Partly searched:** Pembroke Pines, Miramar, Sunrise, Hallandale Beach and Oakland Park,
+    through the kit's Tyler adapter (12,734 parcels searched). Their other parcels show "not yet
+    searched". A full pass would take 4–5 days (see "Design choices" above).
+  - **Unincorporated Broward:** its county layer holds right-of-way permits only, not building
+    permits.
+  - **Not covered:** the other cities. They are blocked (captcha, login or custodian-only), or
+    their portals are not yet crawled.
+- **Fort Lauderdale's permit layer stopped updating on 2021-01-05.** "Open" means open as of that
+  date, and open duration is counted only to that date (`status_as_of`). So the longest open
+  permit there is 3 years. Long-open leads (5+ years) come from the current Tyler city portals:
+  66 permits.
+- **No BBB ratings.** BBB needs an API key (see "Design choices" above).
+- **Contractors:** 683 of 1,892 open roofing permits name a contractor, and 568 (30%) resolve to
+  a DBPR license. In Pembroke Pines, 128 of 136 do, because its portal prints the license number.
+- **Run 3 is incremental:** 9,748 properties were added to the permit group, 26,663 are unchanged,
+  and the county group is unchanged (reused).
