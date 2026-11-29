@@ -5,6 +5,8 @@
 !tsconfig.json
 !tsconfig.build.json
 !src/
+!vendor/soofi-xyz-team-kit/skills/use-oracle/runtime/src/counties/permit-profile.mjs
+!vendor/soofi-xyz-team-kit/skills/use-oracle/runtime/src/counties/broward/permit-profile.mjs
 !ui/
 !scripts/install-duckdb-extensions.mjs
 !cache/models/

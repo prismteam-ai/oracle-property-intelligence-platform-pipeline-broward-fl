@@ -13,6 +13,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY tsconfig.json tsconfig.build.json ./
 COPY src src
+# The kit's Broward permit profile (coverage and source registry); bundled into hosted.mjs.
+COPY vendor/soofi-xyz-team-kit/skills/use-oracle/runtime/src/counties/permit-profile.mjs vendor/soofi-xyz-team-kit/skills/use-oracle/runtime/src/counties/
+COPY vendor/soofi-xyz-team-kit/skills/use-oracle/runtime/src/counties/broward/permit-profile.mjs vendor/soofi-xyz-team-kit/skills/use-oracle/runtime/src/counties/broward/
 COPY ui ui
 RUN npm run ui:build \
  && npx esbuild src/hosted.ts --bundle --platform=node --format=esm --target=node22 \
