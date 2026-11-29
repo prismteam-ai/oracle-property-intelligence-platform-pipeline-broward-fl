@@ -36,6 +36,10 @@ export interface SourceHttpRequest {
   method: "GET" | "POST";
   url: string;
   multiValueQueryString?: Record<string, string[]>;
+  /** Lexicon allows content-type only; a POST with `json` must declare application/json. */
+  headers?: { "content-type": "application/json" };
+  /** POST payload (Lexicon: requires content-type application/json). */
+  json?: Record<string, unknown>;
 }
 
 export interface SourceDescriptor {

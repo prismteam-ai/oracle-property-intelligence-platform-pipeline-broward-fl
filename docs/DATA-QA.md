@@ -4,6 +4,24 @@ The M2 gate before anything is published (M3). Inspect with `./bin/oracle.mjs se
 http://127.0.0.1:4317/ (Quality, Explorer, SQL pages). Sign-off is the run owner's decision and is
 recorded at the bottom.
 
+## Run 3 (`20261129T055402Z-incremental`)
+
+17 pass, 5 warn, 0 fail. What changed from run 2:
+
+| Check | Run 3 value | Note |
+|---|---|---|
+| `permit_jurisdiction_coverage` | covered: Fort Lauderdale, Weston (109,078 parcels); partial: 5 Tyler cities, 12,734 parcels searched; 15.9 % of parcels with permit data | Time-boxed crawl through the kit's Tyler adapter. A full pass takes 4–5 days (README, "Design choices") |
+| `permit_open_days` | 28,393 open permits with a duration; 970 open 5+ years (66 of them roofing) | Fort Lauderdale's open time now stops at 2021-01-05 (`status_as_of`), so its longest is 3 years |
+| `contractor_link_rate` | 683 of 1,892 open roofing permits name a contractor; 568 resolve in DBPR (30.0 %) | Now county-wide with a per-source breakdown. Pembroke Pines: 93 of 136 resolve |
+| `roof_age_basis_mix` | permit 7,358 (was 2,723); year built 709,160 | Tyler permits date roofs in the searched parcels |
+| `permit_parcel_match_rate` | 88.9 % of 156,036 permits | Adds the Tyler permits (matched by folio) and HCED's right-of-way permits (by address) |
+| `bbb_link_rate` | 0 | BBB needs an API key; not bypassed |
+
+Deltas against run 2: `property_improvement` +9,748 added, 26,663 unchanged; `county` unchanged
+(reused, hardlinked).
+
+The run 1 review below is kept as recorded.
+
 ## Automated checks (`meta/qa.json`)
 
 16 pass, 4 warn, 0 fail. The warnings are source limitations, not defects:

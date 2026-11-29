@@ -32,7 +32,7 @@ export interface OracleTool<S extends z.ZodObject = z.ZodObject> {
 const FTL_SOURCE_SYSTEM = "broward_ftl_arcgis_permits";
 /** The Fort Lauderdale layer stopped updating in Jan 2021 (docs/SOURCES.md). */
 export const FTL_FROZEN_NOTE =
-  "Fort Lauderdale permit statuses come from a city layer frozen in January 2021: a permit shown as open was open at that snapshot and may have closed since; open duration is counted to today.";
+  "Fort Lauderdale permit statuses come from a city layer frozen in January 2021: a permit shown as open was open at that snapshot and may have closed since, so its open duration (open_days) is counted only to the snapshot date (status_as_of = 2021-01-05), not to today. Permits from the other sources are current as of their retrieval date.";
 
 /** Default row cap for tool calls (kept small so answers fit a model's context; max 500). */
 export const TOOL_DEFAULT_LIMIT = 25;
@@ -68,7 +68,10 @@ async function coverageNotes(
 ): Promise<string[]> {
   const unc = await Q.uncoveredJurisdictionsInRadius(db, center, miles);
   if (!unc.length) return [];
-  const names = unc.map((u) => `${u.name} (${u.status}, ${u.parcels.toLocaleString("en-US")} parcels)`);
+  const names = unc.map(
+    (u) =>
+      `${u.name} (${u.status === "partial" ? "parcels not yet searched" : u.status}, ${u.parcels.toLocaleString("en-US")} parcels)`,
+  );
   return [
     `No permit data inside this radius for: ${names.join("; ")}. There, roof age comes from the year built, and open permits cannot be listed.`,
   ];

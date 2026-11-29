@@ -8,6 +8,7 @@ import { loadCensusPlaces, loadCensusZcta, loadCountyBoundary } from "./sources/
 import { loadDbprLicenses } from "./sources/dbpr.ts";
 import { loadPermitFeed, PERMIT_FEEDS } from "./sources/permits.ts";
 import { probeBbb, probeSunbiz } from "./sources/probes.ts";
+import { loadTylerPermits } from "./sources/tyler-permits.ts";
 import { SOURCES } from "./sources/registry.ts";
 import { stageParcels } from "./transforms/county/stage.ts";
 import type { SourceRunResult } from "./types.ts";
@@ -37,6 +38,7 @@ export const INGEST_ORDER = [
   "ftl-permits",
   "weston-permits",
   "hced-permits",
+  "tyler-permits",
   "dbpr-licenses",
   "ftl-accela-contractors",
   "bbb",
@@ -156,6 +158,9 @@ async function runSource(
       }
       return out;
     }
+    case "tyler-permits":
+      // Stages what `oracle crawl-permits` has collected so far; it never crawls by itself.
+      return await loadTylerPermits(db, { rawDir: raw, retrievedAt: ctx.retrievedAt, log: ctx.log });
     case "dbpr-licenses":
       return [await loadDbprLicenses(db, { rawDir: raw, retrievedAt: ctx.retrievedAt })];
     case "ftl-accela-contractors":

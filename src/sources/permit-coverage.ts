@@ -5,8 +5,10 @@ export interface PermitCoverage {
   jurisdiction: string;
   name: string;
   cities: string[];
-  status: "covered" | "skipped" | "blocked";
+  status: "covered" | "partial" | "skipped" | "blocked";
   parcels: number;
+  /** Crawled cities: parcels searched so far (the rest have no permit data). */
+  searchedParcels?: number;
   permits: number;
   roofingPermits: number;
   source?: string;
@@ -20,7 +22,15 @@ const LOADED: Record<string, string[]> = {
   "fort-lauderdale": ["ftl-permits"],
   weston: ["weston-permits-issued", "weston-permits-closed"],
   "unincorporated-broward": ["hced-permits"],
+  "pembroke-pines": ["tyler-pembroke-pines"],
+  miramar: ["tyler-miramar"],
+  sunrise: ["tyler-sunrise"],
+  "hallandale-beach": ["tyler-hallandale-beach"],
+  "oakland-park": ["tyler-oakland-park"],
 };
+
+/** Loaded feeds that carry no building permits (county right-of-way only). */
+const RIGHT_OF_WAY_ONLY = new Set(["hced-permits"]);
 
 const PORTAL_ESTIMATE = {
   size: "1–3 GB of captures per large city",
@@ -52,19 +62,55 @@ export async function permitCoverage(
         .catch(() => [])
     ).map((r) => [r.source_key, r]),
   );
+  const searchedBySource = new Map(
+    (
+      await db
+        .all<{ source_key: string; n: number }>(
+          "select source_key, count(distinct parcel_id)::INTEGER n from stg_permit_searched group by 1",
+        )
+        .catch(() => [])
+    ).map((r) => [r.source_key, r.n]),
+  );
   const out: PermitCoverage[] = [];
   for (const j of browardPermitProfile.jurisdictions as any[]) {
     const cities: string[] = (j.routingCities ?? []).map((c: string) => c.toUpperCase());
-    const parcels = cities.reduce(
-      (n, c) => n + (parcelsByCity.get(c === "UNINCORPORATED BROWARD" ? "UNINCORPORATED" : c) ?? 0),
-      0,
-    );
+    // Several kit aliases name the same roll city ("UNINCORPORATED BROWARD" → UNINCORPORATED): count each once.
+    const rollCities = new Set(cities.map((c) => (c === "UNINCORPORATED BROWARD" ? "UNINCORPORATED" : c)));
+    const parcels = [...rollCities].reduce((n, c) => n + (parcelsByCity.get(c) ?? 0), 0);
     const loaded = LOADED[j.key] ?? [];
     const permits = loaded.reduce((n, k) => n + (permitsBySource.get(k)?.n ?? 0), 0);
     const roofingPermits = loaded.reduce((n, k) => n + (permitsBySource.get(k)?.roof ?? 0), 0);
     const runBlocked = loaded.find((k) => sourceStatus[k]?.status === "blocked");
     let entry: PermitCoverage;
-    if (permits > 0) {
+    const searchedParcels = loaded.reduce((n, k) => n + (searchedBySource.get(k) ?? 0), 0);
+    if (searchedParcels > 0) {
+      entry = {
+        jurisdiction: j.key,
+        name: j.name,
+        cities,
+        status: "partial",
+        parcels,
+        searchedParcels,
+        permits,
+        roofingPermits,
+        source: loaded.join("+"),
+        reason: `Searched ${searchedParcels} of ${parcels} parcels through the kit's Tyler EnerGov adapter (time-boxed, aged roofs in a fixed pseudo-random order); the other parcels have no permit data yet.`,
+        kitStatus: j.status,
+      };
+    } else if (permits > 0 && loaded.every((k) => RIGHT_OF_WAY_ONLY.has(k))) {
+      entry = {
+        jurisdiction: j.key,
+        name: j.name,
+        cities,
+        status: "skipped",
+        parcels,
+        permits,
+        roofingPermits: 0,
+        source: loaded.join("+"),
+        reason: `The county's HCED ArcGIS layer loaded (${permits} permits) but holds right-of-way permits only (utilities, driveways, paving); unincorporated building permits are in the county's POSSE portal, which this run did not crawl.`,
+        kitStatus: j.status,
+      };
+    } else if (permits > 0) {
       entry = {
         jurisdiction: j.key,
         name: j.name,

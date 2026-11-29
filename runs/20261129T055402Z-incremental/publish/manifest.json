@@ -1,0 +1,396 @@
+{
+  "schema": "oracle.manifest.v1",
+  "run_id": "20261129T055402Z-incremental",
+  "mode": "incremental",
+  "as_of": "2026-11-29",
+  "created_at": "2026-11-29T06:28:14.830Z",
+  "county": {
+    "state": "FL",
+    "name": "Broward",
+    "fips": "12011"
+  },
+  "lexicon": {
+    "manifest_url": "https://lexicon.elephant.xyz/api/manifest"
+  },
+  "encoding": {
+    "elephant_cli_version": "elephant-cli 2.0.0-alpha.0",
+    "elephant_cli_build": "94db3af645d575a43462f3249978415585a271f0",
+    "layout": "packed",
+    "part_size": "64m"
+  },
+  "extends": {
+    "atlas_page": "counties/FL/broward.json",
+    "county_root": "baguqeerahfw4wnjiumsos6e2i3r2lcmaadfuvi54o7qx75xqx2vei42wpmvq",
+    "tables_root": "baguqeerax3xfuzyicaa6nl6djisjqpyajpm7ymhizkvi4qqznsry4ur6tlta"
+  },
+  "groups": [
+    {
+      "key": "property_improvement",
+      "schema_cid": "bafkreicyzywzwhmguojpi2otgrwsyi37le3u4lnavljbxu76cnrudxaxfu",
+      "properties": 36411,
+      "blocks": 182064,
+      "not_packed": 0,
+      "archive": {
+        "cid": "baguqeera4sm5lg6itrhjdb3at6sqa3cjrbgufaha5znikxvfb73dz6e3xizq",
+        "codec": "directory",
+        "ipld_codec": "dag-json",
+        "car": {
+          "name": "property_improvement.car",
+          "cid": "bafybeiaefdlymfwuyu6oct4xfb2hhw5yz5iyp7sprgjc55f67dt7jlih5e",
+          "size": 198601014,
+          "sha256": "d4b0d3bffb3515a4c57840338e36d929569b4ef57f12e41803754827c8797285"
+        }
+      },
+      "tables": {
+        "cid": "baguqeerasrupgdnlvkcnbb5xq3o56fgdisffkp2tlhgltmheukty4lfmolka",
+        "codec": "directory",
+        "ipld_codec": "dag-json",
+        "car": {
+          "name": "property_improvement-tables/tables.car",
+          "cid": "bafkreieuvgxhwn6d7glprrbvnmm3ochm5wu7xcydqxyenhkx7hjz4gqdaa",
+          "size": 1891,
+          "sha256": "94a9ae7b37c3f996f8c4356b19b708eceda9fb8b0385f0469d57f9d39e1a0300"
+        },
+        "parts": [
+          {
+            "name": "property_improvement-tables/address/part-00000.parquet",
+            "cid": "bafybeibqqbsvj7vic5nct7opygqwko2us4empbiipsys43bbjtbqydml4q",
+            "size": 3031157,
+            "sha256": "8d42e27f2037fb6fd3516afd447914c21dd4c5c8d9b62017df3d63797c5d23e5",
+            "table": "address",
+            "rows": 36411
+          },
+          {
+            "name": "property_improvement-tables/address_has_parcel/part-00000.parquet",
+            "cid": "bafybeiav3erhvpoomv2t3c3jxoagu2pns37znc7syjb4v4kt22t2v2srcq",
+            "size": 5159236,
+            "sha256": "31562557494af6408e32cea9d1a8bfc5e830856cdbb0149bf00eaba781b39cbc",
+            "table": "address_has_parcel",
+            "rows": 36411
+          },
+          {
+            "name": "property_improvement-tables/company/part-00000.parquet",
+            "cid": "bafkreibnikctatr5eo2hqy5cl5brduy64a6btb3ii2d6vc4wnvalchhiae",
+            "size": 59389,
+            "sha256": "2d4285304e3d23b47863a25f4311d31ee03c1987684687ea8b966d40b11ce801",
+            "table": "company",
+            "rows": 558
+          },
+          {
+            "name": "property_improvement-tables/contractor_has_person/part-00000.parquet",
+            "cid": "bafkreiai5orzr2wjqn33lzfvhkljgkknegueprhl7faraiht52irzxrp3i",
+            "size": 87206,
+            "sha256": "08eba398eac98377b5e4b53a9693294d21a847c4ebf9411020f3ee911cde2fda",
+            "table": "contractor_has_person",
+            "rows": 558
+          },
+          {
+            "name": "property_improvement-tables/parcel/part-00000.parquet",
+            "cid": "bafybeiahcherx5rqmpoev7v67zpvrxfbv5gfcqigx4fpwz3assqusygona",
+            "size": 2927456,
+            "sha256": "5a8ecebd27a510c6ec4c2046b3c22bc2b2f0dcc1b73b5b6069b1c953efae2b96",
+            "table": "parcel",
+            "rows": 36411
+          },
+          {
+            "name": "property_improvement-tables/person/part-00000.parquet",
+            "cid": "bafkreigcv5bjdch55k7fknzna65pm4bxapmvv4g7a25vsef2jtdfyerxvu",
+            "size": 64581,
+            "sha256": "c2af429188fdeabe55372d07baf6703703d95af0df06bb5910ba4cc65c1237ad",
+            "table": "person",
+            "rows": 558
+          },
+          {
+            "name": "property_improvement-tables/properties/part-00000.parquet",
+            "cid": "bafybeiau5hdccelejg6dc5vwr433idzqmt4orq7k4o5ukfdvc5tuwbexye",
+            "size": 3868624,
+            "sha256": "e0eb080d276d436b38d7f3b420fdae06c2be63b1a4bbe45dc6aac580794e4ab0",
+            "table": "properties",
+            "rows": 36411
+          },
+          {
+            "name": "property_improvement-tables/property/part-00000.parquet",
+            "cid": "bafybeia2dxhl3njpwb5ngvyc456qwljmnm5by4ykeqk6yzrqbi43snd3e4",
+            "size": 3625785,
+            "sha256": "e5a5d4ff887b5030c9c1a672dc2aadebf12e46129500705216b3178323f3d772",
+            "table": "property",
+            "rows": 36411
+          },
+          {
+            "name": "property_improvement-tables/property_has_property_improvement/part-00000.parquet",
+            "cid": "bafybeihn2llszayngsht2dkyf3ghdddvnpmrufdjtxykgkhmqblt4kv2dm",
+            "size": 11983790,
+            "sha256": "05f87b715e08becafbf3004ff4093b18277bdd317b9c62fd12b825c7b8b864af",
+            "table": "property_has_property_improvement",
+            "rows": 134748
+          },
+          {
+            "name": "property_improvement-tables/property_improvement/part-00000.parquet",
+            "cid": "bafybeie62yjmeqau3sdzq7jxvcl6bscwgruemrwglcchx63f6hcde526qa",
+            "size": 10212302,
+            "sha256": "17396745dd488bb8980be30d9c7a98f5eb7d19ab2c5d5d2150dd849373f62586",
+            "table": "property_improvement",
+            "rows": 134748
+          },
+          {
+            "name": "property_improvement-tables/property_improvement_has_contractor/part-00000.parquet",
+            "cid": "bafkreicr5x3chf2pmzfd4gqzzk4u2cyok5vos5q7ntgzonf4bn7jby5k6a",
+            "size": 249764,
+            "sha256": "51edf623974f664a3e1a19cab94d0b0e576ae9761f6ccd9734bc0b7e90e3aaf0",
+            "table": "property_improvement_has_contractor",
+            "rows": 2113
+          }
+        ]
+      },
+      "reused_from_run": null,
+      "uploads": {
+        "archive": "elephant-cli",
+        "tables": "complete-car"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "query/qd_company.parquet",
+      "cid": "bafybeib66ke3txabtrrs54vmuanhwktazgit374rqjqsx3jvtvy7ye5oke",
+      "size": 918545,
+      "sha256": "bac7fdc4f317da8fdd7f7edd7d93988b5294486085cde649297459dd4c1a2fac",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "query/qd_sales.parquet",
+      "cid": "bafybeib6v3u6gwqt3zff4cuunegvcr7habniqkfzikxvmkywfhgysxslse",
+      "size": 13182981,
+      "sha256": "61a2d626b9879ea42914610582a7a6ad22d552587dea7e81106384f57612e22b",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "query/qd_structure.parquet",
+      "cid": "bafybeih3dyqnaz5xdbnxwwzek2geawooyribfd4tg4ara2j4dl3wgkwdb4",
+      "size": 1577009,
+      "sha256": "d08d942a19395c3147addd0b81c8bd85c83bc12dc28b2b5fbdd9acabaa9a95cd",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "query/qd_tax.parquet",
+      "cid": "bafybeidkr7nzwwp4lyburm5rlis336ascms3rnf562gf7gqesuf4na3vui",
+      "size": 10494628,
+      "sha256": "75c016f644bb9f2a33704185da7982f85682f25a805028f2dee21f2194b60810",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "query/v_business.parquet",
+      "cid": "bafybeid3vnfgjethqizkzkue3ahcywyiqaifx2qtd5mqsk2x54myn5oucy",
+      "size": 896260,
+      "sha256": "0eb73e8e3851f19a20fa506b0deb3d8b7fd44daff96d44358836e6b610f66a60",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "query/v_contractor.parquet",
+      "cid": "bafkreidlq7kjketqnlbe2obijnnxvmtmpf2v5mmf4jlocwzzlhgkcl75tu",
+      "size": 32292,
+      "sha256": "6b87d49512706ac24d38284b5b7ab26c79755eb185e256e15b3959cca12ffd9d",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "query/v_owner.parquet",
+      "cid": "bafybeig5adckmhivsxux4mpmjimzh5dvbiaunxrktbk6ebpvy3zrlk62b4",
+      "size": 37917836,
+      "sha256": "4f9281f1d1d4a5c7acf7a1c12922375f2d925f132649521321fbc155b3d0c0b8",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "query/v_property.parquet",
+      "cid": "bafybeib7ouslrvrnzxpl34xsruztgy65i3tusfgeicfghiy677v7e2nyd4",
+      "size": 44691239,
+      "sha256": "d1d0b7fa81f46da756ef61b745d61d6072cd594208443f5160590f970a360224",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "query/v_roof_permit.parquet",
+      "cid": "bafybeiea2wrsacw7me2wh5tunbmykz3bad6kj5pkbfw6hovm2y66kr24bm",
+      "size": 1875835,
+      "sha256": "c4928f1f2d736e1911bc7120c966208f2e65295f7658d2598d675d03cf8fe312",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "supplement/atlas_seed.parquet",
+      "cid": "bafybeib5q3lcy6khdxymp6lhyd42khwu37jcsgx6djzuavezxh2xe4ktt4",
+      "size": 26467480,
+      "sha256": "a4e4904dea46e9d889a807bedcc7b6c752c9deee87b6389a8ab3795504a3697a",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "supplement/contractors.parquet",
+      "cid": "bafkreicslscfch5hvsutobgb3pudnppi7lfy3t2fhb3qng7f5ye3q6gmya",
+      "size": 12807,
+      "sha256": "525c84511fa7aca93704c1dbe836bde8facb8dcf453877069be5ee09b878ccc0",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "supplement/permit_details.parquet",
+      "cid": "bafybeifujfzgaviyxnuz3wddpbkngtmjiw2kmu3rtbqqo3m4auc3kglea4",
+      "size": 8133012,
+      "sha256": "0848a708c60ffbc40e9abb4e1d4a6f1549b1362301b487fea15d20131db7d124",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "supplement/permit_searched.parquet",
+      "cid": "bafkreifvnqsmdh4mhzhinxfcwr2kabadmsibhrn6rwik7rfcrzxspwm5hi",
+      "size": 114823,
+      "sha256": "b56c24c19f8c3e4e86dca2b474a00403649013c5be8d90afc4a28e6f27d99d3a",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "supplement/places.parquet",
+      "cid": "bafkreicfkga5hef5crdethofrqklxo6aaepug7hyjyu5hynelxnio4z36e",
+      "size": 2435,
+      "sha256": "455181d390bd1446499dc58c14bbbbc0011f437cf84e29d3e1a45dda87733bf1",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "supplement/property_signals.parquet",
+      "cid": "bafybeidwjpmvgu4rhfclulhcd4ynqrako4onttjoz4bdpfwnmmxblho2gi",
+      "size": 5350935,
+      "sha256": "95a5f1c6a1831322c6682ee66cdd781a55cedb62cc81df47af3db247d9c7fa56",
+      "codec": "file",
+      "media_type": "application/vnd.apache.parquet",
+      "kind": "derived"
+    },
+    {
+      "name": "samples/aged-roofs.csv",
+      "cid": "bafkreidaipa6jww3ailzldb3l6alamakfbvrrlc7ohsxxchqpwb4a2apry",
+      "size": 33400,
+      "sha256": "6043c1e4dadb0217958c3b5f80b0300a286b18ac5f71e57b88f07d83c0680f8e",
+      "codec": "file",
+      "media_type": "text/csv",
+      "kind": "derived"
+    },
+    {
+      "name": "samples/contractors.csv",
+      "cid": "bafkreibbgltsrv2xewlbdlj2trmaubisbldoyxmo2bt2qrmjcy7r5l2ee4",
+      "size": 14809,
+      "sha256": "2132e728d757259611ad3a9c580a05120ac6ec5d8ed067a84589163f1eaf4427",
+      "codec": "file",
+      "media_type": "text/csv",
+      "kind": "derived"
+    },
+    {
+      "name": "samples/long-open-permits.csv",
+      "cid": "bafkreib76tleme7pa2myt76brbyc4dkhppa3jvb5mtzgayf2bhquqnxj7u",
+      "size": 31971,
+      "sha256": "3ff4d64613ef069989ffc188702e0d477bc1b4d43d64f26060ba09e14836e9fd",
+      "codec": "file",
+      "media_type": "text/csv",
+      "kind": "derived"
+    },
+    {
+      "name": "meta/coverage.json",
+      "cid": "bafkreianyupek2xlsvqm2ktom5satj42legjqj4qibxpvsvo2tpkjbd5ba",
+      "size": 27523,
+      "sha256": "0dc51e456aeb9560cd2a6e676409a79a590c982790406efacaaed4dea4847d08",
+      "codec": "file",
+      "media_type": "application/json",
+      "kind": "meta"
+    },
+    {
+      "name": "meta/sources.json",
+      "cid": "bafkreiekclgk5lpgx5yvqciefoer5aatypug27bbrodnxcllapnphbdcn4",
+      "size": 15553,
+      "sha256": "8a12ccaeade6bf715809042b891e8013c3e86d7c218b86db896b03daf384626f",
+      "codec": "file",
+      "media_type": "application/json",
+      "kind": "meta"
+    },
+    {
+      "name": "meta/state.json",
+      "cid": "bafkreiembds3hrit67sl4x7wyxemj4qkbitdnwtyzjg7glt6ctizpjve3y",
+      "size": 8872,
+      "sha256": "8c08e5b3c513f7e4be5ff6c5c8c4f20a0a2636da78ca4df32e7e14d197a6a4de",
+      "codec": "file",
+      "media_type": "application/json",
+      "kind": "meta"
+    },
+    {
+      "name": "meta/deltas.json",
+      "cid": "bafkreieilq5x6imuwtkgjzccdmcutzjw4k65z4zuea5u3vzfhs5356mrce",
+      "size": 380,
+      "sha256": "885c3b7f2194b4d464e4421b0549e536e2bddcf334203b4dd7253cbbbef99111",
+      "codec": "file",
+      "media_type": "application/json",
+      "kind": "meta"
+    },
+    {
+      "name": "meta/qa.json",
+      "cid": "bafkreibaona2wsb6vc54cijvlvxoakan5q7gh2recn243gcqaljljsvaoq",
+      "size": 18758,
+      "sha256": "207341ab483ea8bbc121355d6ee0280dec3e63ea241375cd985002d2b4caa074",
+      "codec": "file",
+      "media_type": "application/json",
+      "kind": "meta"
+    }
+  ],
+  "derived_index": {
+    "published": false,
+    "views_version": "roofing-views.v1",
+    "property_identity": "atlas",
+    "views": {
+      "v_property": 766044,
+      "v_roof_permit": 15733,
+      "v_contractor": 569,
+      "v_business": 53951,
+      "v_owner": 766044
+    },
+    "rebuild": "oracle sync --manifest <cid> rebuilds query/index.duckdb from the artifacts above and checks these row counts"
+  },
+  "qa": {
+    "status": "warn",
+    "counts": {
+      "pass": 17,
+      "warn": 5,
+      "fail": 0
+    },
+    "overridden": false
+  },
+  "previous_manifest_cid": "bafkreiaw4jf6xzwtgpcfadnu7vbwpwpshbv7qz2hflapksf5m4rzl4dsby",
+  "pins": [
+    {
+      "provider": "filebase",
+      "pinned_at": "2026-11-29T06:28:14.830Z",
+      "holds": "Lexicon DAGs (CAR import) and every file"
+    },
+    {
+      "provider": "pinata",
+      "pinned_at": "2026-11-29T06:28:14.830Z",
+      "holds": "every file, including both CAR files of each group (DAGs re-importable from them)"
+    }
+  ]
+}

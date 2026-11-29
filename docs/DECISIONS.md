@@ -70,9 +70,19 @@ Recorded during Task 0 (readiness) and Milestone 1 (ingest), 2026-11-27. Archite
   query tables only). The QA report's PII check enforces this.
 - **BBB (Open Q7):** the bounded probe got HTTP 403 on the first category request; the source is
   stopped and recorded `blocked`. No BBB scores in this run; `bbb_rating`/`bbb_accredited` stay null
-  and every answer says "no BBB rating".
+  and every answer says "no BBB rating". **Design choice:** BBB's supported programmatic access is
+  its API, which needs an API key issued by BBB. This project has none, and scraping around the 403
+  would cross an access boundary, so BBB stays empty until a key is provided (README, "Design
+  choices on permits and BBB").
 
 ## Permits and the §3.7 skip rule
+
+**Design choice: a full permit crawl takes 4–5 days, so run 3 is time-boxed.** The five Tyler
+cities answer one parcel at a time. Measured rates (224–1,101 parcels/hour per city, cities in
+parallel) put a complete pass over their 171,262 aged-roof parcels at about 4–5 days of continuous
+crawling, with Miramar (~5.5 days) and Hallandale Beach (~4.4 days) the slowest. Run 3 stopped after
+4.4 hours with 12,996 parcels searched, in a fixed pseudo-random order, so the sample is unbiased and
+later runs resume it. See README, "Design choices on permits and BBB".
 
 **Rule:** a source is skipped when a full fetch would take more than ~2 hours unattended, or when
 it depends on a third party's turnaround. Blocked sources (captcha, login, HTTP 403) are skipped
@@ -80,10 +90,11 @@ regardless and never bypassed.
 
 | Permit source | Decision |
 |---|---|
-| Fort Lauderdale ArcGIS `gisdata/MapServer/27` | **Loaded** (91,027 permits). Layer is frozen: submitted 2018-01-08 → 2021-01-05. Demo city. |
+| Fort Lauderdale ArcGIS `gisdata/MapServer/27` | **Loaded** (91,027 permits). Layer is frozen: submitted 2018-01-08 → 2021-01-05. From run 3 its open durations are counted only to 2021-01-05 (`status_as_of`), not to today. |
 | Fort Lauderdale Accela detail (contractors) | **Loaded, bounded** — open roofing permits only |
 | Weston Accela issued/closed reports (ArcGIS) | **Loaded** (rolling window: 311 issued, 580 closed); `window` change mode — the incremental source for M3 run 2 |
-| Broward HCED POSSE ArcGIS (unincorporated) | **Blocked** this run: HTTP 403 on the service root, then `Failed to execute query` (400). Recorded, not retried around. |
+| Broward HCED ArcGIS (unincorporated) | **Loaded** from run 3 (7,462 permits). Runs 1–2 recorded it blocked: our field map used `PERMITNO`/`STATUS`, which the layer lacks (query 400). It now uses the kit profile's map (`PERMITNUM`, `FISTATUS`, …). The layer holds county right-of-way permits (utilities, driveways, paving), not building permits, so it adds no roofing permits and unincorporated Broward stays `skipped` for roofing. |
+| Pembroke Pines, Miramar, Sunrise, Hallandale Beach, Oakland Park (Tyler EnerGov) | **Partial** from run 3: `oracle crawl-permits` runs the kit's certified Tyler adapter parcel by parcel, time-boxed, over aged-roof parcels in a fixed pseudo-random order. Searched parcels get permit history; the rest of each city has none yet (shown as "not yet searched"). |
 | Fort Lauderdale `BuildingPermits/FeatureServer` (2024) | Answers HTTP 500; not used |
 | Other 28 municipal portals (kit Broward profile) | **Skipped** `too_slow` (parcel-by-parcel search, ~20–80 h per large city) or **blocked** per the kit profile (captcha/login/custodian-only) |
 | Public-records requests | **Skipped** `turnaround` (days to weeks) |

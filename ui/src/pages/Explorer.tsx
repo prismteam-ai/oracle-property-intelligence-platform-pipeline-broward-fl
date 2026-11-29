@@ -184,8 +184,13 @@ export function Explorer({ route }: { route: Route }) {
         {uncovered.length > 0 && (
           <p className="note" data-testid="uncovered-note">
             No permit data inside this radius for{" "}
-            {uncovered.map((u) => `${u.name} (${label(u.status)}, ${n(u.parcels)} parcels)`).join("; ")}. Roof
-            age there comes from the year built, and open permits cannot be listed.
+            {uncovered
+              .map(
+                (u) =>
+                  `${u.name} (${u.status === "partial" ? "not yet searched" : label(u.status)}, ${n(u.parcels)} parcels)`,
+              )
+              .join("; ")}
+            . Roof age there comes from the year built, and open permits cannot be listed.
           </p>
         )}
         <ErrorBox error={error} />
@@ -231,7 +236,8 @@ export function Explorer({ route }: { route: Route }) {
         >
           <p className="note small">
             Fort Lauderdale permit statuses come from a city layer frozen in January 2021: a permit shown as
-            open was open at that snapshot and may have closed since. Open duration is counted to today.
+            open was open at that snapshot and may have closed since, so its open duration is counted only to
+            2021-01-05. Other cities' statuses are current as of retrieval.
           </p>
           <Table
             testId="open-permits"
@@ -249,6 +255,7 @@ export function Explorer({ route }: { route: Route }) {
                 (p: any) => <a href={href("permit", p.permit_key)}>{p.permit_number ?? p.permit_key}</a>,
               ],
               ["Open", (p: any) => `${p.open_years} y (${n(p.open_days)} d)`],
+              ["Status as of", (p: any) => p.status_as_of ?? "—"],
               ["Work", (p: any) => label(p.roof_work_class)],
               ["Contractor", (p: any) => p.contractor_name ?? <span className="muted">not on record</span>],
               ["License", (p: any) => p.contractor_license ?? "—"],

@@ -54,6 +54,11 @@ export function Sources() {
                 ["Jurisdiction", (j: any) => j.name],
                 ["Status", (j: any) => <Badge status={j.status} />],
                 ["Parcels", (j: any) => n(j.parcels)],
+                [
+                  "Searched",
+                  (j: any) =>
+                    j.searchedParcels != null ? n(j.searchedParcels) : j.status === "covered" ? "all" : "—",
+                ],
                 ["Permits", (j: any) => n(j.permits)],
                 ["Roofing permits", (j: any) => n(j.roofingPermits)],
                 ["Reason", (j: any) => <span className="small">{j.reason ?? ""}</span>],

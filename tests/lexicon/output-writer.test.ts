@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { expect, test } from "vitest";
 import {
+  assertProvenance,
   propertyOutputFiles,
   writePropertyOutput,
   type GroupContext,
@@ -101,4 +102,16 @@ test("writer output contains seed root and group root with array cardinality", a
   expect(files["bafkreicounty.json"].relationships.property_has_sales_history).toHaveLength(2);
   expect(files["property.json"].source_http_request).toEqual(req);
   expect(files["property.json"].request_identifier).toBe("1");
+});
+
+test("writer allows a content-type header only (Lexicon POST with json)", () => {
+  const post = {
+    method: "POST",
+    url: "https://example.gov/api/energov/permits/permitdetail",
+    headers: { "content-type": "application/json" },
+    json: { EntityId: "x", ModuleId: 1 },
+  };
+  expect(() => assertProvenance({ ...p.entities[2], sourceHttpRequest: post } as any)).not.toThrow();
+  const bad = { ...post, headers: { "content-type": "application/json", cookie: "a" } };
+  expect(() => assertProvenance({ ...p.entities[2], sourceHttpRequest: bad } as any)).toThrow(/headers/);
 });

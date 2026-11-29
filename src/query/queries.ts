@@ -302,7 +302,8 @@ export async function getPermit(db: SnapshotDb, permitKey: string): Promise<Perm
     `select ${PERMIT_SUMMARY_COLS}, d.source_system, d.jurisdiction, d.application_date, d.final_date,
        try_cast(d.est_value as DOUBLE) as est_value, d.dbpr_license_id, d.contractor_license_status,
        d.bbb_rating, d.bbb_accredited, d.retrieved_at, d.parcel_identifier,
-       (select any_value(cid) from lx_property_improvement_property_improvement pi where pi.request_identifier = d.permit_key) as property_improvement_cid
+       (select any_value(cid) from lx_property_improvement_property_improvement pi where pi.request_identifier = d.permit_key) as property_improvement_cid,
+       (select any_value(r.status_as_of) from v_roof_permit r where r.permit_key = d.permit_key) as status_as_of
      from sp_permit_details d where d.permit_key = ?`,
     [permitKey],
   );
@@ -477,6 +478,9 @@ export async function permitCoverage(db: SnapshotDb): Promise<PermitCoverage[]> 
     cities: r.cities ? String(r.cities).split("|") : [],
     status: r.status,
     parcels: r.parcels ?? 0,
+    ...(r.searched_parcels !== null && r.searched_parcels !== undefined
+      ? { searchedParcels: r.searched_parcels }
+      : {}),
     permits: r.permits ?? 0,
     roofingPermits: r.roofing_permits ?? 0,
     ...(r.reason ? { reason: r.reason } : {}),
@@ -490,10 +494,12 @@ export async function uncoveredJurisdictionsInRadius(
   radiusMiles: number,
 ): Promise<{ name: string; status: string; parcels: number }[]> {
   return db.all(
+    // A partly searched city counts only its parcels that were not searched.
     `with cov as (select name, status, unnest(string_split(cities, '|')) as city from sp_permit_coverage where status <> 'covered')
      select cov.name, any_value(cov.status) as status, count(*)::INTEGER as parcels
      from v_property p join cov on cov.city = p.city
-     where ${radiusSql(center, radiusMiles, "p")} group by cov.name order by parcels desc`,
+     where not p.permit_jurisdiction_covered and ${radiusSql(center, radiusMiles, "p")}
+     group by cov.name order by parcels desc`,
   );
 }
 

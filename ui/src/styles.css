@@ -231,6 +231,7 @@ td {
   color: var(--pass);
 }
 .badge-warn,
+.badge-partial,
 .badge-skipped,
 .badge-needs_review,
 .badge-open {

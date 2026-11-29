@@ -173,13 +173,14 @@ export async function finishIndex(
 /** `sp_permit_coverage` (permit coverage by jurisdiction) from a run's `meta/coverage.json`. */
 export async function loadPermitCoverage(db: WorkDb, coverage: any): Promise<number> {
   await db.run(`create or replace table sp_permit_coverage (jurisdiction VARCHAR, name VARCHAR, cities VARCHAR,
-    status VARCHAR, parcels INTEGER, permits INTEGER, roofing_permits INTEGER, reason VARCHAR)`);
+    status VARCHAR, parcels INTEGER, searched_parcels INTEGER, permits INTEGER, roofing_permits INTEGER, reason VARCHAR)`);
   const rows = (coverage?.permit_coverage ?? []).map((j: any) => ({
     jurisdiction: j.jurisdiction,
     name: j.name,
     cities: (j.cities ?? []).join("|"),
     status: j.status,
     parcels: j.parcels,
+    searched_parcels: j.searchedParcels ?? null,
     permits: j.permits,
     roofing_permits: j.roofingPermits,
     reason: j.reason ?? null,

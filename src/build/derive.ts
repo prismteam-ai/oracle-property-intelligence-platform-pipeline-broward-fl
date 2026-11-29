@@ -11,11 +11,47 @@ import type { PermitStatus, RoofWorkClass } from "../types.ts";
 import type { WorkDb } from "../work-db.ts";
 
 /** Jurisdictions whose permits are loaded (covered) — everything else is reported skipped/blocked. */
-export const PERMIT_JURISDICTIONS: Record<string, { cities: string[]; sourceSystem: string }> = {
+export const PERMIT_JURISDICTIONS: Record<
+  string,
+  { cities: string[]; sourceSystem: string; rightOfWayOnly?: boolean }
+> = {
   "fort-lauderdale": { cities: ["FORT LAUDERDALE"], sourceSystem: "broward_ftl_arcgis_permits" },
   weston: { cities: ["WESTON"], sourceSystem: "broward_weston_accela_permits" },
-  "unincorporated-broward": { cities: ["UNINCORPORATED"], sourceSystem: "broward_hced_posse_permits" },
+  // County right-of-way permits only: matched to parcels, but no building-permit history.
+  "unincorporated-broward": {
+    cities: ["UNINCORPORATED"],
+    sourceSystem: "broward_hced_arcgis_permits",
+    rightOfWayOnly: true,
+  },
 };
+
+/**
+ * Sources whose statuses are a frozen snapshot (Fort Lauderdale's layer stops at 2021-01-05):
+ * a permit's status, and so its open duration, is as of the source's last update, not today.
+ */
+export const FROZEN_STATUS_SOURCES = ["broward_ftl_arcgis_permits"];
+
+/**
+ * Jurisdictions crawled parcel by parcel (kit Tyler adapter): only the parcels in
+ * `stg_permit_searched` have permit history, so coverage is per parcel, not per city.
+ */
+export const SEARCHED_JURISDICTIONS: Record<string, { cities: string[]; sourceSystem: string }> = {
+  "pembroke-pines": { cities: ["PEMBROKE PINES"], sourceSystem: "broward_pembroke_pines_tyler_permits" },
+  miramar: { cities: ["MIRAMAR"], sourceSystem: "broward_miramar_tyler_permits" },
+  sunrise: { cities: ["SUNRISE"], sourceSystem: "broward_sunrise_tyler_permits" },
+  "hallandale-beach": {
+    cities: ["HALLANDALE BEACH"],
+    sourceSystem: "broward_hallandale_beach_tyler_permits",
+  },
+  "oakland-park": { cities: ["OAKLAND PARK"], sourceSystem: "broward_oakland_park_tyler_permits" },
+};
+
+/** Creates the searched-parcel table when no crawl has been staged, so queries can rely on it. */
+export async function ensureSearchedTable(db: WorkDb): Promise<void> {
+  await db.run(
+    `create table if not exists stg_permit_searched (parcel_id VARCHAR, source_key VARCHAR, searched_at VARCHAR)`,
+  );
+}
 
 /**
  * Derive the work-store tables the groups and the index are built from. Everything here is
@@ -54,22 +90,35 @@ select parcel_id, case when lat is null or lon is null then 'missing_geometry'
   await createDrvPermits(db);
   await matchPermitsByAddress(db, log);
   const permits = await db.all<any>(
-    `select permit_key, raw_status, status, issue_date, application_date from drv_permits`,
+    `select permit_key, source_system, raw_status, status, issue_date, application_date from drv_permits`,
   );
-  const upd: Record<string, unknown>[] = permits.map((p) => ({
-    permit_key: p.permit_key,
-    open_days: computeOpenDays(
-      { status: p.status as PermitStatus, issuedDate: p.issue_date ?? p.application_date },
-      opts.asOf,
-    ),
-    lexicon_status: lexiconImprovementStatus(p.raw_status),
-  }));
+  // A frozen layer's statuses are only known as of its last update, so open time stops there.
+  const frozen = new Map<string, string>();
+  for (const s of FROZEN_STATUS_SOURCES) {
+    const r = await db.one<{ d: string | null }>(
+      "select max(last_update_date) d from drv_permits where source_system = ?",
+      [s],
+    );
+    if (r?.d) frozen.set(s, r.d < opts.asOf ? r.d : opts.asOf);
+  }
+  const upd: Record<string, unknown>[] = permits.map((p) => {
+    const statusAsOf = frozen.get(p.source_system) ?? opts.asOf;
+    return {
+      permit_key: p.permit_key,
+      open_days: computeOpenDays(
+        { status: p.status as PermitStatus, issuedDate: p.issue_date ?? p.application_date },
+        statusAsOf,
+      ),
+      status_as_of: statusAsOf,
+      lexicon_status: lexiconImprovementStatus(p.raw_status),
+    };
+  });
   await db.run(
-    `create or replace table drv_permit_calc (permit_key VARCHAR, open_days INTEGER, lexicon_status VARCHAR)`,
+    `create or replace table drv_permit_calc (permit_key VARCHAR, open_days INTEGER, status_as_of VARCHAR, lexicon_status VARCHAR)`,
   );
   await db.appendRows("drv_permit_calc", upd);
   await db.run(`create or replace table drv_permits as
-select d.*, c.open_days, c.lexicon_status, (sp.parcel_id is not null) as parcel_matched,
+select d.*, c.open_days, c.status_as_of, c.lexicon_status, (sp.parcel_id is not null) as parcel_matched,
   case when d.status = 'completed' then coalesce(d.final_date, d.close_date,
        case when d.source_system = 'broward_ftl_arcgis_permits' then d.last_update_date end) end as completion_date_resolved
 from drv_permits d join drv_permit_calc c using (permit_key)
@@ -83,25 +132,46 @@ left join stg_parcels sp on sp.parcel_id = d.parcel_id`);
   const hasDbpr = await db.one<{ n: number }>(
     "select count(*)::INTEGER n from information_schema.tables where table_name = 'stg_dbpr'",
   );
-  if (hasAccela?.n && hasDbpr?.n) {
-    await db.run(`create or replace table drv_contractor_links as
+  const LINK_COLS = `permit_key VARCHAR, license_number VARCHAR,
+      licensed_professional VARCHAR, project_description VARCHAR, accela_status VARCHAR, license_id VARCHAR,
+      class_code VARCHAR, licensee_name VARCHAR, dba_name VARCHAR, license_city VARCHAR, license_state VARCHAR,
+      license_zip VARCHAR, primary_status VARCHAR, secondary_status VARCHAR, expiry_date VARCHAR, dbpr_retrieved_at VARCHAR`;
+  await db.run(`create or replace table drv_contractor_links (${LINK_COLS})`);
+  const dbprLatest = hasDbpr?.n
+    ? `(select * from stg_dbpr qualify row_number() over (partition by license_id order by status_effective_date desc) = 1)`
+    : `(select null::VARCHAR license_id, null::VARCHAR class_code, null::VARCHAR licensee_name, null::VARCHAR dba_name,
+        null::VARCHAR city, null::VARCHAR state, null::VARCHAR zip, null::VARCHAR primary_status,
+        null::VARCHAR secondary_status, null::VARCHAR expiry_date, null::VARCHAR retrieved_at where false)`;
+  if (hasAccela?.n) {
+    // Fort Lauderdale: Accela licensed professional (open roofing permits) → DBPR record by license id.
+    await db.run(`insert into drv_contractor_links
 select p.permit_key, a.license_number, a.licensed_professional, a.project_description, a.record_status as accela_status,
   d.license_id, d.class_code, d.licensee_name, d.dba_name, d.city as license_city, d.state as license_state,
   d.zip as license_zip, d.primary_status, d.secondary_status, d.expiry_date, d.retrieved_at as dbpr_retrieved_at
 from drv_permits p join stg_ftl_accela a on a.case_key = p.case_key
-left join (select * from stg_dbpr qualify row_number() over (partition by license_id order by status_effective_date desc) = 1) d
-  on upper(trim(d.license_id)) = upper(trim(a.license_number))
+left join ${dbprLatest} d on upper(trim(d.license_id)) = upper(trim(a.license_number))
 where a.license_number is not null`);
-  } else {
-    await db.run(`create or replace table drv_contractor_links (permit_key VARCHAR, license_number VARCHAR,
-      licensed_professional VARCHAR, project_description VARCHAR, accela_status VARCHAR, license_id VARCHAR,
-      class_code VARCHAR, licensee_name VARCHAR, dba_name VARCHAR, license_city VARCHAR, license_state VARCHAR,
-      license_zip VARCHAR, primary_status VARCHAR, secondary_status VARCHAR, expiry_date VARCHAR, dbpr_retrieved_at VARCHAR)`);
   }
+  // Tyler cities: the portal names the contractor, usually with its state license number → DBPR.
+  await db.run(`insert into drv_contractor_links
+select p.permit_key, upper(trim(p.contractor_license)), p.contractor_name, null, null,
+  d.license_id, d.class_code, d.licensee_name, d.dba_name, d.city, d.state, d.zip, d.primary_status,
+  d.secondary_status, d.expiry_date, d.retrieved_at
+from drv_permits p left join ${dbprLatest} d on upper(trim(d.license_id)) = upper(trim(p.contractor_license))
+where p.source_system like '%_tyler_permits' and (p.contractor_license is not null or p.contractor_name is not null)`);
   log("derive: contractor links");
 
-  // 4. Roof age per parcel (kit resolver) — permits only exist for covered jurisdictions.
-  const coveredCities = Object.values(PERMIT_JURISDICTIONS).flatMap((j) => j.cities);
+  // 4. Roof age per parcel (kit resolver). Permit history exists for the covered cities and for
+  // each parcel searched in a crawled city; elsewhere the kit falls back to the year built.
+  const coveredCities = Object.values(PERMIT_JURISDICTIONS)
+    .filter((j) => !j.rightOfWayOnly)
+    .flatMap((j) => j.cities);
+  await ensureSearchedTable(db);
+  const searched = new Set(
+    (await db.all<{ parcel_id: string }>("select distinct parcel_id from stg_permit_searched")).map(
+      (r) => r.parcel_id,
+    ),
+  );
   const roofPermits =
     await db.all<any>(`select parcel_id, permit_key, source_system, status, roof_work_class, is_roofing,
       completion_date_resolved, close_date, issue_date, application_date
@@ -132,7 +202,8 @@ where a.license_number is not null`);
       builtYear: p.year_built,
       permits: byParcel.get(p.parcel_id) ?? [],
       asOf: opts.asOf,
-      historicalCoverage: coveredCities.includes(p.situs_city ?? "") ? "partial" : "unavailable",
+      historicalCoverage:
+        coveredCities.includes(p.situs_city ?? "") || searched.has(p.parcel_id) ? "partial" : "unavailable",
     });
     roofRows.push({
       parcel_id: p.parcel_id,

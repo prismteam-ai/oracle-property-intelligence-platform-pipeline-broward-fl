@@ -49,7 +49,7 @@ export async function groupContext(m: LexiconManifest, groupTitle: string): Prom
   return { seedCid: dataGroupCid(m, "Seed"), groupCid: dataGroupCid(m, groupTitle), cardinality };
 }
 
-const FORBIDDEN_REQUEST_KEYS = ["headers", "cookies", "cookie", "authorization", "token"];
+const FORBIDDEN_REQUEST_KEYS = ["cookies", "cookie", "authorization", "token"];
 
 export function assertProvenance(e: LexiconEntity): void {
   const req = e.sourceHttpRequest as SourceHttpRequest | undefined;
@@ -60,6 +60,14 @@ export function assertProvenance(e: LexiconEntity): void {
     if (FORBIDDEN_REQUEST_KEYS.includes(k.toLowerCase())) {
       throw new Error(`entity ${e.file} source_http_request carries auth/header field '${k}'`);
     }
+  }
+  // Lexicon allows one header, content-type (a POST's json body needs it); nothing else is published.
+  const headerKeys = Object.keys((req as { headers?: object }).headers ?? {});
+  const extra = headerKeys.filter((k) => k !== "content-type");
+  if (extra.length) {
+    throw new Error(
+      `entity ${e.file} source_http_request.headers may only carry content-type (found '${extra.join("', '")}')`,
+    );
   }
   if (/[?&](token|key|apikey|access_token)=/i.test(req.url) || req.url.includes("?")) {
     throw new Error(`entity ${e.file} source_http_request.url must not carry a query string or credentials`);

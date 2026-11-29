@@ -89,6 +89,41 @@ program
   });
 
 program
+  .command("crawl-permits")
+  .description(
+    "Time-boxed, resumable permit crawl through the kit's Tyler EnerGov adapter (one parcel at a time, kit pacing); `ingest --source tyler-permits` stages it",
+  )
+  .option("--city <keys>", "kit jurisdiction keys (default: all Tyler cities)", list)
+  .option("--hours <n>", "time budget per city, in hours", "8")
+  .option("--min-roof-age <years>", "only parcels whose roof is at least this old", "15")
+  .option(
+    "--chrome <path>",
+    "Chrome or Chromium executable (default: CHROME_EXECUTABLE_PATH)",
+    process.env.CHROME_EXECUTABLE_PATH,
+  )
+  .action(async (o) => {
+    const { TYLER_CITIES, crawlOrder, crawlTylerCity } = await import("./sources/tyler-permits.ts");
+    const cities: string[] = o.city ?? Object.keys(TYLER_CITIES);
+    for (const c of cities) if (!TYLER_CITIES[c]) throw new Error(`not a Tyler city: ${c}`);
+    // The parcel list comes from the work store (last build's roof ages); it is closed before crawling.
+    const work = await openWorkDb(PATHS.workDb, { readOnly: true });
+    const lists: Record<string, string[]> = {};
+    try {
+      for (const c of cities) lists[c] = await crawlOrder(work, TYLER_CITIES[c]!, Number(o.minRoofAge));
+    } finally {
+      await work.close();
+    }
+    const deadline = Date.now() + Number(o.hours) * 3_600_000;
+    const res = await Promise.all(
+      cities.map((c) =>
+        crawlTylerCity({ city: c, parcels: lists[c]!, deadline, chromiumExecutablePath: o.chrome }),
+      ),
+    );
+    console.table(res);
+    process.exit(0);
+  });
+
+program
   .command("build")
   .description(
     "Write Lexicon property outputs per group and build them with elephant-cli (validate → hash → validate CAR → export-tables)",

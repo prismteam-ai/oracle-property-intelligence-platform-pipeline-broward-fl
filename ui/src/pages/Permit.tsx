@@ -30,7 +30,9 @@ export function Permit({ id }: { id: string }) {
             ["Final / completed", `${p.final_date ?? "—"} / ${p.completion_date ?? "—"}`],
             [
               "Open days",
-              p.open_days != null ? `${n(p.open_days)} (${(p.open_days / 365.25).toFixed(1)} y)` : "—",
+              p.open_days != null
+                ? `${n(p.open_days)} (${(p.open_days / 365.25).toFixed(1)} y) as of ${p.status_as_of ?? "retrieval"}`
+                : "—",
             ],
             ["Estimated value", money(p.est_value)],
             ["Contractor", p.contractor_name ?? <span className="muted">not on record</span>],

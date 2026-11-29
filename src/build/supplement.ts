@@ -1,6 +1,7 @@
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import type { WorkDb } from "../work-db.ts";
+import { ensureSearchedTable } from "./derive.ts";
 
 /**
  * Supplementary derived inputs for the query index: classifier outputs and source fields with no
@@ -13,6 +14,7 @@ export async function writeSupplement(db: WorkDb, runDir: string): Promise<strin
   const dir = path.join(runDir, "supplement");
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
+  await ensureSearchedTable(db);
   const out: [string, string][] = [
     [
       "property_signals",
@@ -31,12 +33,19 @@ export async function writeSupplement(db: WorkDb, runDir: string): Promise<strin
          d.parcel_id as parcel_identifier, d.parcel_matched, d.parcel_match_method, d.address as permit_address, d.permit_type, d.permit_subtype,
          d.raw_status, d.status, d.lexicon_status, coalesce(c.project_description, d.description) as description,
          d.is_roofing, d.roof_work_class, d.application_date, d.issue_date, d.final_date, d.close_date,
-         d.completion_date_resolved, d.last_update_date, d.open_days, d.est_value,
-         coalesce(nullif(trim(c.dba_name), ''), c.licensee_name) as contractor_name, c.license_number as contractor_license,
+         d.completion_date_resolved, d.last_update_date, d.open_days, d.status_as_of, d.est_value,
+         coalesce(nullif(trim(c.dba_name), ''), c.licensee_name,
+           -- Tyler portals name the contractor even when its license is not in the DBPR extract.
+           case when d.source_system like '%_tyler_permits' then c.licensed_professional end) as contractor_name,
+         c.license_number as contractor_license,
          c.license_id as dbpr_license_id, c.class_code as contractor_license_class,
          c.primary_status as contractor_license_status, c.expiry_date as contractor_license_expiry,
          c.accela_status, cast(null as VARCHAR) as bbb_rating, cast(null as VARCHAR) as bbb_accredited,
-         json_extract_string(d.request_json, '$.url') || coalesce('?where=' || json_extract_string(d.request_json, '$.multiValueQueryString.where[0]') || '&outFields=*&f=json', '') as source_url,
+         -- Tyler: the portal's permit page; ArcGIS: the record query.
+         case when d.source_system like '%_tyler_permits'
+           then replace(json_extract_string(d.request_json, '$.url'), '/api/energov/permits/permitdetail', '')
+             || '#/permit/' || lower(json_extract_string(d.request_json, '$.json.EntityId')) else
+         json_extract_string(d.request_json, '$.url') || coalesce('?where=' || json_extract_string(d.request_json, '$.multiValueQueryString.where[0]') || '&outFields=*&f=json', '') end as source_url,
          d.request_json, d.retrieved_at
        from drv_permits d left join drv_contractor_links c on c.permit_key = d.permit_key
        order by d.permit_key`,
@@ -53,6 +62,12 @@ export async function writeSupplement(db: WorkDb, runDir: string): Promise<strin
        where c.license_id is not null group by c.license_id order by c.license_id`,
     ],
     ["places", `select name, census_name, geoid, lat, lon from ref_places order by name`],
+    // Parcels searched in the crawled (Tyler) cities: only these have permit history there.
+    [
+      "permit_searched",
+      `select parcel_id as parcel_identifier, source_key, max(searched_at) as searched_at
+       from stg_permit_searched group by 1, 2 order by 1, 2`,
+    ],
   ];
   // The published county archive's property CIDs (oracle ingest --source atlas-county): the index
   // hands these out as property_cid, so every CID in the Oracle resolves on IPFS.

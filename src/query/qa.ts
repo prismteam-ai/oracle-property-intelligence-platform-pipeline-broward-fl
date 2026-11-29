@@ -239,14 +239,21 @@ export async function qaReport(opts: {
       status: grade(pct(matched, permitTotal), 95, 85),
     });
     const pc = (coverage.permit_coverage ?? []) as any[];
-    const coveredParcels = pc.filter((j) => j.status === "covered").reduce((n, j) => n + j.parcels, 0);
+    const coveredParcels =
+      pc.filter((j) => j.status === "covered").reduce((n, j) => n + j.parcels, 0) +
+      pc.filter((j) => j.status === "partial").reduce((n, j) => n + (j.searchedParcels ?? 0), 0);
     const allParcels = pc.reduce((n, j) => n + j.parcels, 0);
+    const partial = pc.filter((j) => j.status === "partial");
     add({
       id: "permit_jurisdiction_coverage",
       group: "permits",
-      title: "Share of parcels in jurisdictions with loaded permit data",
+      title:
+        "Share of parcels with permit data (covered jurisdictions plus parcels searched in crawled cities)",
       value: {
         covered: pc.filter((j) => j.status === "covered").map((j) => j.jurisdiction),
+        partial: Object.fromEntries(
+          partial.map((j) => [j.jurisdiction, { searched: j.searchedParcels, parcels: j.parcels }]),
+        ),
         blocked: pc.filter((j) => j.status === "blocked").length,
         skipped: pc.filter((j) => j.status === "skipped").length,
         parcels_covered_pct: pct(coveredParcels, allParcels),
@@ -254,7 +261,7 @@ export async function qaReport(opts: {
       threshold: "warn (documented limitation, architecture §3.7 skip rule), never fail",
       status: "warn",
       detail:
-        "Municipal portals skipped (too_slow) or blocked; elsewhere roof age falls back to year built and open-permit queries return nothing.",
+        "Crawled cities are searched one parcel at a time (time-boxed); other municipal portals are skipped (too_slow) or blocked. Without permit data roof age falls back to year built and open-permit queries return nothing.",
     });
     const pi = coverage.groups?.property_improvement;
     if (pi) {
@@ -336,31 +343,39 @@ export async function qaReport(opts: {
     });
 
     // --- contractor / BBB
-    const openFtlRoof = await scalar(
-      db,
-      "select count(*)::INTEGER n from sp_permit_details where source_system = 'broward_ftl_arcgis_permits' and is_roofing and status = 'open'",
+    // County-wide over every permit source, with a per-source breakdown.
+    const bySource = await db.all<{
+      source_system: string;
+      open: number;
+      named: number;
+      licensed: number;
+      dbpr: number;
+    }>(
+      `select source_system, count(*)::INTEGER open,
+         count(*) filter (where contractor_name is not null)::INTEGER named,
+         count(*) filter (where contractor_license is not null)::INTEGER licensed,
+         count(*) filter (where dbpr_license_id is not null)::INTEGER dbpr
+       from sp_permit_details where is_roofing and status = 'open' group by 1 order by 2 desc`,
     );
-    const withLicense = await scalar(
-      db,
-      "select count(*)::INTEGER n from sp_permit_details where source_system = 'broward_ftl_arcgis_permits' and is_roofing and status = 'open' and contractor_license is not null",
-    );
-    const withDbpr = await scalar(
-      db,
-      "select count(*)::INTEGER n from sp_permit_details where source_system = 'broward_ftl_arcgis_permits' and is_roofing and status = 'open' and dbpr_license_id is not null",
-    );
+    const sum = (k: "open" | "named" | "licensed" | "dbpr") => bySource.reduce((n, r) => n + r[k], 0);
+    const openRoof = sum("open");
+    const withDbpr = sum("dbpr");
     add({
       id: "contractor_link_rate",
       group: "contractor_bbb",
-      title:
-        "Open Fort Lauderdale roofing permits with a licensed contractor (Accela) resolved to a DBPR record",
+      title: "Open roofing permits naming a contractor, and resolved to a DBPR license record",
       value: {
-        open_roofing_permits: openFtlRoof,
-        with_license_number: withLicense,
+        open_roofing_permits: openRoof,
+        with_contractor_name: sum("named"),
+        with_license_number: sum("licensed"),
         dbpr_resolved: withDbpr,
-        dbpr_share_pct: pct(withDbpr, openFtlRoof),
+        dbpr_share_pct: pct(withDbpr, openRoof),
+        by_source: Object.fromEntries(
+          bySource.map((r) => [r.source_system, { open: r.open, named: r.named, dbpr: r.dbpr }]),
+        ),
       },
       threshold: "pass ≥ 60 %, warn ≥ 25 %",
-      status: grade(pct(withDbpr, openFtlRoof), 60, 25),
+      status: grade(pct(withDbpr, openRoof), 60, 25),
     });
     const bbbLinked = await scalar(
       db,

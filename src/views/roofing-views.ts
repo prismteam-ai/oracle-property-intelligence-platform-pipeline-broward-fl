@@ -63,6 +63,7 @@ export const ROOFING_VIEW_COLUMNS: Record<(typeof ROOFING_VIEWS)[number], string
     "completion_date",
     "open_days",
     "open_years",
+    "status_as_of",
     "contractor_name",
     "contractor_license",
     "contractor_license_status",
@@ -162,6 +163,10 @@ select parcel_identifier, property_cid as local_property_cid, property_cid from 
  */
 export async function createRoofingViews(db: WorkDb, opts: { asOf: string }): Promise<void> {
   const asOf = opts.asOf;
+  // Runs before the permit crawl have no searched-parcel supplement.
+  await db.run(
+    "create table if not exists sp_permit_searched (parcel_identifier VARCHAR, source_key VARCHAR, searched_at VARCHAR)",
+  );
   await db.run(`create or replace view v_property as
 with addr as (
   select r.from_cid as property_entity_cid, a.unnormalized_address, a.property_cid
@@ -197,7 +202,9 @@ select p.parcel_identifier, ids.property_cid,
   end::INTEGER as years_since_transfer,
   sales.last_sale_price, tax.market_value,
   coalesce(permits.open_roof_permits, 0) as open_roof_permits, permits.max_open_days,
-  coalesce(s.situs_city in (select unnest(string_split(cities, '|')) from sp_permit_coverage where status = 'covered'), false) as permit_jurisdiction_covered,
+  -- Permit data for this property: its city is covered, or it was searched in a crawled city.
+  (coalesce(s.situs_city in (select unnest(string_split(cities, '|')) from sp_permit_coverage where status = 'covered'), false)
+    or p.parcel_identifier in (select parcel_identifier from sp_permit_searched)) as permit_jurisdiction_covered,
   coalesce(s.roll_source, 'bcpa-taxroll') as roll_source,
   json_extract_string(p.source_http_request, '$.url') || '?where=' || replace(json_extract_string(p.source_http_request, '$.multiValueQueryString.where[0]'), '%27', '''') || '&outFields=*&f=json' as source_url,
   s.retrieved_at
@@ -238,11 +245,16 @@ left join (select parcel_identifier, any_value(name) as owner_company_name from 
  */
 export async function createPermitViews(db: WorkDb, opts: { prefix?: string } = {}): Promise<void> {
   const px = opts.prefix ?? "";
+  // Runs published before status_as_of existed (and their fixtures) lack the column.
+  const asOfCol = await db.one<{ n: number }>(
+    "select count(*)::INTEGER n from information_schema.columns where table_name = 'sp_permit_details' and column_name = 'status_as_of'",
+  );
+  const statusAsOf = asOfCol?.n ? "d.status_as_of" : "cast(null as VARCHAR) as status_as_of";
   await db.run(`create or replace view ${px}v_roof_permit as
 select d.permit_key, pi.cid as property_improvement_cid, d.parcel_identifier, vp.property_cid,
   vp.address, vp.city, vp.lat, vp.lon, d.permit_number, d.permit_type, d.description, d.raw_status, d.status,
   d.roof_work_class, d.application_date, d.issue_date, d.completion_date_resolved as completion_date,
-  d.open_days, round(d.open_days / 365.25, 1) as open_years,
+  d.open_days, round(d.open_days / 365.25, 1) as open_years, ${statusAsOf},
   d.contractor_name, d.contractor_license, d.contractor_license_status,
   ct.company_cid as contractor_company_cid, d.bbb_rating, d.bbb_accredited,
   d.source_system, d.source_url, d.retrieved_at

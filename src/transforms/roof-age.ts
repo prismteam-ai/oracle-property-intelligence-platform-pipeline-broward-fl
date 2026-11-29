@@ -15,7 +15,12 @@ import type { PermitStatus, RoofWorkClass } from "../types.ts";
 export const BROWARD_PERMIT_SOURCE_SYSTEMS = [
   "broward_ftl_arcgis_permits",
   "broward_weston_accela_permits",
-  "broward_hced_posse_permits",
+  "broward_hced_arcgis_permits",
+  "broward_pembroke_pines_tyler_permits",
+  "broward_miramar_tyler_permits",
+  "broward_sunrise_tyler_permits",
+  "broward_hallandale_beach_tyler_permits",
+  "broward_oakland_park_tyler_permits",
 ] as const;
 
 const STATUSES: Exclude<PermitStatus, "needs_review">[] = ["completed", "open", "other"];

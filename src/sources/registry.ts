@@ -1,3 +1,4 @@
+import { browardPermitProfile } from "../../vendor/soofi-xyz-team-kit/skills/use-oracle/runtime/src/counties/broward/permit-profile.mjs";
 import type { SourceDescriptor } from "../types.ts";
 
 export const BCPA_TAXROLL_LAYER =
@@ -74,6 +75,8 @@ export const SOURCES: SourceDescriptor[] = [
     changeMode: "window",
     readmeNeed: "permits (unincorporated Broward)",
     status: "active",
+    limitation:
+      "Right-of-way permits only (utilities, driveways, paving): no building or roofing permits for unincorporated Broward.",
   },
   {
     key: "weston-permits",
@@ -167,9 +170,28 @@ export const SOURCES: SourceDescriptor[] = [
     readmeNeed: "contractor identity on open roofing permits",
     status: "active",
   },
+  ...(
+    [
+      ["pembroke-pines", "Pembroke Pines"],
+      ["miramar", "Miramar"],
+      ["sunrise", "Sunrise"],
+      ["hallandale-beach", "Hallandale Beach"],
+      ["oakland-park", "Oakland Park"],
+    ] as const
+  ).map(([key, name]): SourceDescriptor => ({
+    key: `tyler-${key}`,
+    title: `City of ${name} permits (Tyler EnerGov self-service, kit adapter, time-boxed parcel crawl)`,
+    kind: "html",
+    url: (browardPermitProfile.jurisdictions as any[]).find((j) => j.key === key)?.adapterConfig?.baseUrl,
+    changeMode: "bounded_crawl",
+    readmeNeed: "permits (roofing), status, dates, contractor and license",
+    status: "active",
+    limitation:
+      "Searched one parcel at a time at the kit's pacing; only the aged-roof parcels searched so far have permit data (see permit coverage).",
+  })),
   {
     key: "municipal-permit-portals",
-    title: "Other municipal permit portals (Accela, Tyler, Click2Gov, …) via the kit Broward profile",
+    title: "Other municipal permit portals (Accela, Click2Gov, CitizenServe, …) via the kit Broward profile",
     kind: "html",
     url: "vendor/soofi-xyz-team-kit/skills/use-oracle/runtime/src/counties/broward/permit-profile.mjs",
     changeMode: "bounded_crawl",
@@ -178,7 +200,7 @@ export const SOURCES: SourceDescriptor[] = [
     skipReason: "too_slow",
     estimate: { size: "1–3 GB of captures per large city", time: "20–80 h per large city at concurrency 1" },
     limitation:
-      "Parcel-by-parcel portal search; 9 jurisdictions also blocked (captcha/login); skipped by the §3.7 rule.",
+      "Parcel-by-parcel portal search; 9 jurisdictions also blocked (captcha/login). The five Tyler EnerGov cities are crawled (tyler-*); the rest are skipped by the §3.7 rule.",
   },
   {
     key: "records-requests",

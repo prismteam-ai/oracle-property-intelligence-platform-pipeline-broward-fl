@@ -40,6 +40,8 @@ export interface PermitFeed {
   fieldMap: PermitFieldMap;
   /** Field used for the per-record provenance filter. */
   idField: string;
+  /** Right-of-way permits only (no building permits): never classed as roofing. */
+  rightOfWayOnly?: boolean;
 }
 
 export const PERMIT_FEEDS: PermitFeed[] = [
@@ -107,11 +109,25 @@ export const PERMIT_FEEDS: PermitFeed[] = [
   },
   {
     key: "hced-permits",
-    sourceSystem: "broward_hced_posse_permits",
+    // Field names follow the kit's certified profile (counties/broward/permit-profile.mjs, hced_arcgis).
+    // The layer has no parcel field; permits link to parcels by address in derive.
+    sourceSystem: "broward_hced_arcgis_permits",
     jurisdiction: "unincorporated-broward",
     layerUrl: HCED_PERMITS_LAYER,
     idField: "OBJECTID",
-    fieldMap: { oid: "OBJECTID", permitNumber: "PERMITNO", type: "PERMITTYPE", status: "STATUS" },
+    // The layer holds county right-of-way permits (utilities, driveways, paving), not building
+    // permits, so it never yields a roofing permit and does not make the area "covered".
+    rightOfWayOnly: true,
+    fieldMap: {
+      oid: "OBJECTID",
+      permitNumber: "PERMITNUM",
+      type: "PERMITTYPE",
+      status: "FISTATUS",
+      description: "WORKDESCRIPTION",
+      address: "JOBADDRESS",
+      issueDate: "ISSUEDATE",
+      contractorName: "PERMITTEE",
+    },
   },
 ];
 
@@ -185,7 +201,9 @@ export async function loadPermitFeed(
       const description = fm.description ? str(a[fm.description]) : null;
       const subType = fm.subType ? str(a[fm.subType]) : null;
       const rawStatus = str(a[fm.status]);
-      const roof = classifyRoofWork({ type: `${type ?? ""} ${subType ?? ""}`.trim(), description });
+      const roof = feed.rightOfWayOnly
+        ? { isRoofing: false, roofWorkClass: null }
+        : classifyRoofWork({ type: `${type ?? ""} ${subType ?? ""}`.trim(), description });
       const parcel = fm.parcelId
         ? str(a[fm.parcelId])
             ?.replace(/[^0-9A-Z]/gi, "")

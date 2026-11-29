@@ -159,6 +159,8 @@ export const RoofPermitRow = z.object({
   completion_date: z.string().nullable(),
   open_days: z.number().int().nullable(),
   open_years: z.number().nullable(),
+  /** Date the status (and open_days) is known as of: the retrieval date, or a frozen layer's last update. */
+  status_as_of: z.string().nullable().optional(),
   contractor_name: z.string().nullable(),
   contractor_license: z.string().nullable(),
   contractor_license_status: z.string().nullable(),
@@ -190,8 +192,10 @@ export const PermitCoverage = z.object({
   jurisdiction: z.string(),
   name: z.string(),
   cities: z.array(z.string()),
-  status: z.enum(["covered", "skipped", "blocked"]),
+  /** `partial`: crawled parcel by parcel; only `searchedParcels` of `parcels` have permit data. */
+  status: z.enum(["covered", "partial", "skipped", "blocked"]),
   parcels: z.number().int(),
+  searchedParcels: z.number().int().optional(),
   permits: z.number().int(),
   roofingPermits: z.number().int(),
   reason: z.string().optional(),
@@ -311,6 +315,8 @@ export const PermitDetail = z.object({
     bbb_accredited: z.string().nullable(),
     retrieved_at: z.string().nullable(),
     property_improvement_cid: z.string().nullable(),
+    /** Date the status and open_days are known as of (roofing permits; null in older runs). */
+    status_as_of: z.string().nullable().optional(),
   }),
   property: PropertyLead.nullable(),
   contractor: ContractorRow.nullable(),

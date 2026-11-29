@@ -32,11 +32,20 @@ It prints the QA summary and the run directory. Step by step:
 ./bin/oracle.mjs ingest --source ftl-permits,weston-permits   # re-pull selected sources only
 ./bin/oracle.mjs ingest --source ftl-accela-contractors --accela-max-requests 4000
 ./bin/oracle.mjs ingest --source atlas-county            # published Broward Seed from Atlas (~35 s)
+CHROME_EXECUTABLE_PATH=… ./bin/oracle.mjs crawl-permits --hours 6   # kit Tyler adapter, 5 cities in parallel, resumable
+./bin/oracle.mjs ingest --source tyler-permits           # stage what the crawl collected so far
 ./bin/oracle.mjs build                                   # new run id, both groups
 ./bin/oracle.mjs build --group property_improvement --run <id>   # rebuild one group in place; keeps the others
 ./bin/oracle.mjs index --run <id>                        # writes meta/qa.json last; exits 0 on failed checks
 ./bin/oracle.mjs query "select city, count(*) from v_property where roof_age_years >= 15 group by 1 order by 2 desc"
 ```
+
+`crawl-permits` searches each Tyler city's aged-roof parcels (roof age ≥ `--min-roof-age`, 15 by
+default; vacant land and bare parcels left out) in a fixed pseudo-random order (SHA-256 of the
+parcel id), so a time-boxed crawl is an unbiased sample and a rerun resumes where it stopped. It
+spaces requests ≥ 1.5 s per city, retries transient errors twice, reopens the browser after three
+failures in a row and stops a city on a real access block. Output:
+`cache/raw/tyler-permits/<city>/{crawl.json,parcels.ndjson,errors.ndjson}`.
 
 Smoke a handful of parcels without touching the county run:
 `./bin/oracle.mjs build --parcels 504201080220,494307140030`.
@@ -61,7 +70,8 @@ runs/<run_id>/
 | `bcpa-taxroll`, `bcpa-taxroll-full` | `file_digest` | ~3.5 + ~8 min; SHA-256 of the NDJSON decides `changed` |
 | `ftl-permits` | `file_digest` | frozen layer (2018–2021) |
 | `weston-permits` | `window` | rolling issued/closed reports — re-pull each run |
-| `hced-permits` | `window` | blocked this run (403 / query failure); the loader stops and records it |
+| `hced-permits` | `window` | county right-of-way permits (no building permits); kit field map |
+| `tyler-permits` | `bounded_crawl` | stages what `oracle crawl-permits --hours N` collected (kit Tyler adapter, five cities, resumable); ingest never crawls by itself |
 | `dbpr-licenses` | `file_digest` | 47 MB CSV, refreshed daily by DBPR |
 | `ftl-accela-contractors` | `bounded_crawl` | open FTL roofing permits only, 1.5 s/request, resumable |
 | `bbb`, `sunbiz` | probe | blocked (403 / login + disk); recorded, never bypassed |
